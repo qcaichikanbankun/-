@@ -869,7 +869,7 @@ function getReportEmail() {
 
 // 愛知用GAS WebアプリURL
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzaCRZV4O9qWmM0jPIMrTVoCoePztgWpyyW5aIkFEY6XA67FH-e-d8TAlIOFu0IMQqpOA/exec";
-const SCAN_INTERVAL_MS = 3000; // クールタイムWAIT（三重と同じ3秒）
+const SCAN_INTERVAL_MS = 30000; // クールタイムWAIT（三重と同じ3秒）
 const CROP_RATIO = 1.0;        // プレビュー正方形（1080×1080等）全体をそのまま解析対象
 const MAX_CROP_SIZE = 1080;    // 1080pは縮小せず等倍解析（4K等の超解像度のみ1080px上限）
 const MIN_SCAN_GAP_MS = 45;    // Worker解析完了後の最小インターバル（発熱・電池消費抑制）
