@@ -20,66 +20,60 @@
         #count-display { font-size: clamp(1.45rem, 3.3vh, 2.2rem); font-weight: 900; text-align: center; color: #ffeb3b; text-shadow: 2px 2px 4px #000; margin-bottom: 4px; cursor: pointer; flex-shrink: 0; padding: 2px 10px; }
         #count-hint { display: inline-block; font-size: 0.78rem; font-weight: bold; color: #fff; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.5); border-radius: 12px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; text-shadow: none; }
 
-        /* カメラプレビュー（枠と映像の比率ズレ・iOS Safariの角丸はみ出し・1px隙間を防止） */
+        /* カメラプレビュー（<canvas>描画で白枠・角丸・解析領域を1pxズレなく完全一致） */
         .video-container {
             position: relative;
             width: min(82vw, 350px, 34vh);
             height: min(82vw, 350px, 34vh);
             width: min(82vw, 350px, 34dvh);
             height: min(82vw, 350px, 34dvh);
+            aspect-ratio: 1 / 1;
+            border: 5px solid #fff;
             border-radius: 20px;
             overflow: hidden;
             margin: 0 auto 4px;
             background: #222;
             flex: 0 0 auto;
             box-sizing: border-box;
-            isolation: isolate;
-            -webkit-transform: translateZ(0);
-            transform: translateZ(0);
-            -webkit-clip-path: inset(0 round 20px);
-            clip-path: inset(0 round 20px);
         }
         .video-inner {
             position: absolute;
             top: 0; right: 0; bottom: 0; left: 0;
-            border-radius: 20px;
+            border-radius: 15px;
             overflow: hidden;
             background: #222;
-            -webkit-clip-path: inset(0 round 20px);
-            clip-path: inset(0 round 20px);
-            z-index: 1;
         }
-        .video-container::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            border: 5px solid #fff;
-            border-radius: 20px;
-            pointer-events: none;
-            z-index: 8;
-            box-sizing: border-box;
-        }
+        /* <video>はdisplay:noneにせず背面で再生を維持（iPad Safariのフレーム停止対策） */
         #camera-video {
             position: absolute;
-            top: -2px;
-            left: -2px;
-            width: calc(100% + 4px);
-            height: calc(100% + 4px);
-            max-width: none;
-            max-height: none;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             object-fit: cover;
-            object-position: center center;
+            opacity: 0.01;
+            pointer-events: none;
+            z-index: 0;
+        }
+        /* 実際に表示する正方形プレビューキャンバス */
+        #camera-preview {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             display: block;
             margin: 0;
             padding: 0;
             border: 0;
             background: #222;
             transform-origin: center center;
+            z-index: 1;
         }
         .mirror { transform: scaleX(-1); } /* 内カメラ用反転スタイル */
 
         /* カメラ切り替えボタン */
-        .camera-switch-btn { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
+        .camera-switch-btn { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; border: 2px solid #fff; border-radius: 50%; width: 50px; height: 50px; font-size: 1.5rem; display: flex; justify-content: center; align-items: center; z-index: 10; cursor: pointer; }
 
         /* カメラ自動復帰失敗時の手動再開ボタン */
         #camera-resume-btn {
@@ -181,6 +175,7 @@
 
         /* 確認モーダル・クォーター別修正モーダル・マスター編集モーダル・管理者認証モーダル */
         .overlay-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px; box-sizing: border-box; }
+        #master-confirm-modal { z-index: 6100; }
         #master-edit-modal { z-index: 6500; }
         #admin-auth-modal { z-index: 6600; }
         .overlay-card { background: #fff; color: #222; width: 100%; max-width: 500px; border-radius: 18px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
@@ -454,48 +449,32 @@
         #admin-modal { z-index: 5500; }
         .modal-content { padding: 20px; flex-grow: 1; overflow-y: auto; }
 
-        /* 登録・編集モーダル用プレビュー枠 */
+        /* 登録・編集モーダル用プレビュー枠（白枠とキャンバスを一致） */
         .mini-video-wrap {
             position: relative;
             width: min(300px, 76vw);
             height: min(300px, 76vw);
+            aspect-ratio: 1 / 1;
             margin: 0 auto 12px;
+            border: 4px solid #333;
             border-radius: 15px;
             overflow: hidden;
             background: #000;
             box-sizing: border-box;
-            isolation: isolate;
-            -webkit-transform: translateZ(0);
-            transform: translateZ(0);
-            -webkit-clip-path: inset(0 round 15px);
-            clip-path: inset(0 round 15px);
         }
         .mini-video-inner {
             position: absolute;
             top: 0; right: 0; bottom: 0; left: 0;
-            border-radius: 15px;
+            border-radius: 11px;
             overflow: hidden;
-            -webkit-clip-path: inset(0 round 15px);
-            clip-path: inset(0 round 15px);
-            z-index: 1;
-        }
-        .mini-video-wrap::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            border: 4px solid #333;
-            border-radius: 15px;
-            pointer-events: none;
-            z-index: 8;
-            box-sizing: border-box;
+            background: #000;
         }
         .mini-video-wrap canvas {
             position: absolute;
-            top: -2px;
-            left: -2px;
-            width: calc(100% + 4px);
-            height: calc(100% + 4px);
-            object-fit: cover;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             display: block;
             transform-origin: center center;
         }
@@ -524,6 +503,7 @@
     <div class="video-container">
         <div class="video-inner">
             <video id="camera-video" playsinline webkit-playsinline muted autoplay></video>
+            <canvas id="camera-preview"></canvas>
         </div>
         <div class="camera-switch-btn" onclick="switchCamera()">🔄</div>
         <button type="button" id="camera-resume-btn" onclick="manualResumeCamera()">
@@ -553,6 +533,21 @@
             <button class="btn-sub" onclick="toggleModal('log-modal')" style="background: #6c757d; color: white;">📊 照合履歴</button>
             <button class="btn-main" onclick="triggerIphoneShortcut('管理者を呼ぶ')" style="background: #ffc107; color: black;">🔔 管理者を呼ぶ</button>
             <button class="btn-sub" onclick="confirmFinish()" style="background: #b40000; color: white;">■ 生産終了</button>
+        </div>
+    </div>
+
+    <!-- マスター変更確認モーダル（confirm()の代わりに使いカメラ停止を防止） -->
+    <div id="master-confirm-modal" class="overlay-modal">
+        <div class="overlay-card" style="max-width:460px;">
+            <h2>マスター変更の確認</h2>
+            <div class="irep-info-box" style="margin-bottom:12px;">
+                <div style="font-size:0.9rem; color:#555; font-weight:bold;">変更先の製品</div>
+                <div id="master-confirm-name" style="font-size:1.35rem; font-weight:900; margin-top:2px; word-break:break-all;"></div>
+            </div>
+            <div id="master-confirm-warn" class="irep-warn" style="display:none; margin-bottom:12px;"></div>
+            <div id="master-confirm-msg" style="font-size:1rem; font-weight:bold; color:#334155; line-height:1.5; margin-bottom:14px; text-align:center;"></div>
+            <button type="button" class="irep-confirm-btn" style="background:#007bff;" onclick="confirmMasterChange()">変更する</button>
+            <button type="button" class="irep-cancel-btn" onclick="cancelMasterChange()">キャンセル</button>
         </div>
     </div>
 
@@ -869,14 +864,16 @@ function getReportEmail() {
 
 // 愛知用GAS WebアプリURL
 const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzaCRZV4O9qWmM0jPIMrTVoCoePztgWpyyW5aIkFEY6XA67FH-e-d8TAlIOFu0IMQqpOA/exec";
-const SCAN_INTERVAL_MS = 30000; // クールタイムWAIT（三重と同じ3秒）
-const CROP_RATIO = 1.0;        // プレビュー正方形（1080×1080等）全体をそのまま解析対象
+const SCAN_INTERVAL_MS = 30000; // クールタイムWAIT（30秒）
+const CROP_RATIO = 1.0;        // プレビュー正方形（1080×1080等）全体をそのまま表示＆解析
 const MAX_CROP_SIZE = 1080;    // 1080pは縮小せず等倍解析（4K等の超解像度のみ1080px上限）
 const MIN_SCAN_GAP_MS = 45;    // Worker解析完了後の最小インターバル（発熱・電池消費抑制）
 const WORKER_TIMEOUT_MS = 4500;
 const SEEN_WINDOW_MS = 1500;   // 同一QR（またはOR一致）の連続確認を許容する時間幅
 
 const video = document.getElementById("camera-video");
+const previewCanvasElement = document.getElementById("camera-preview");
+const previewCanvas = previewCanvasElement.getContext("2d");
 const miniCanvasElement = document.getElementById("mini-canvas");
 const miniCanvas = miniCanvasElement.getContext("2d");
 const reg2MiniCanvasElement = document.getElementById("reg2-mini-canvas");
@@ -891,10 +888,50 @@ const edit2MiniCanvas = edit2MiniCanvasElement.getContext("2d");
     c.width = 400;
     c.height = 400;
 });
+previewCanvasElement.width = 600;
+previewCanvasElement.height = 600;
 
-// 解析切り出し専用のオフスクリーンキャンバス（プレビュー描画は<video>直表示）
+// 解析切り出し専用のオフスクリーンキャンバス（1080×1080等倍解析用）
 const cropCanvasElement = document.createElement("canvas");
 const cropCanvas = cropCanvasElement.getContext("2d", { willReadFrequently: true });
+
+// ==========================================
+// 共通クロップ座標・メインプレビューサイズ同期
+// ==========================================
+function getCenterCropRect() {
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return null;
+
+    const baseSize = Math.min(vw, vh);
+    const cropSize = Math.floor(baseSize * CROP_RATIO);
+    const cropX = Math.floor((vw - cropSize) / 2);
+    const cropY = Math.floor((vh - cropSize) / 2);
+    return { vw, vh, cropX, cropY, cropSize };
+}
+
+function syncPreviewCanvasSize() {
+    const container = document.querySelector(".video-container");
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.max(320, Math.min(720, Math.round(Math.min(rect.width, rect.height) * dpr)));
+    if (previewCanvasElement.width !== size || previewCanvasElement.height !== size) {
+        previewCanvasElement.width = size;
+        previewCanvasElement.height = size;
+    }
+}
+
+function drawCameraPreview() {
+    const r = getCenterCropRect();
+    if (!r) return;
+    previewCanvas.drawImage(
+        video,
+        r.cropX, r.cropY, r.cropSize, r.cropSize,
+        0, 0, previewCanvasElement.width, previewCanvasElement.height
+    );
+}
 
 // ==========================================
 // Web Worker（ZXing WASM メイン + jsQR 予備）管理
@@ -987,7 +1024,6 @@ function initQRWorker() {
                 if (typeof msg.elapsedMs === "number") lastDecodeMs = msg.elapsedMs;
                 if (msg.skipped) return;
                 if (msg.gen !== scanGeneration) return; // モード切替前の古いフレーム結果は破棄
-                // 複数QR配列（msg.texts）と従来の単一文字列（msg.text）の両方を受け入れ可能
                 const texts = Array.isArray(msg.texts)
                     ? msg.texts
                     : (msg.found && msg.text ? [msg.text] : []);
@@ -1014,6 +1050,21 @@ let isLocked = false;
 let isInterval = false;
 let currentFacingMode = "user";
 
+// タイマー管理（クールタイム30秒中のマスター変更等による競合防止）
+let okFlashTimerId = null;
+let intervalTimerId = null;
+
+function clearScanTimers() {
+    if (okFlashTimerId) {
+        clearTimeout(okFlashTimerId);
+        okFlashTimerId = null;
+    }
+    if (intervalTimerId) {
+        clearTimeout(intervalTimerId);
+        intervalTimerId = null;
+    }
+}
+
 // カメラ復旧・ライフサイクル管理用
 let appStarted = false;
 let isCameraInitializing = false;
@@ -1022,7 +1073,20 @@ let cameraRetryTimer = null;
 let cameraRetryCount = 0;
 let lastVideoTime = -1;
 let lastFrameAdvanceAt = 0;
+let softResumeTriedAt = 0;
 let needsCameraRestartOnReturn = false;
+
+// <select>操作中・マスター変更確認中の誤再起動ガード
+let isMasterSelectOpen = false;
+let masterSelectOpenedAt = 0;
+let watchdogSuppressUntil = 0;
+let pendingMasterIndex = -1;
+
+function suppressCameraWatchdog(ms = 2500) {
+    watchdogSuppressUntil = Math.max(watchdogSuppressUntil, Date.now() + ms);
+    lastFrameAdvanceAt = Date.now();
+    softResumeTriedAt = 0;
+}
 
 // ==========================================
 // i-Reporter 加工日報 時間帯枠定義（実機確認済み・半角）
@@ -1447,6 +1511,7 @@ async function startApp() {
     appStarted = true;
     cameraRetryCount = 0;
     document.getElementById("start-overlay").style.display = "none";
+    syncPreviewCanvasSize();
     if (!qrWorker && !mainJsQRReady && !mainJsQRLoading) {
         initQRWorker();
     }
@@ -1462,6 +1527,7 @@ async function initCamera(isAutoResume = false) {
     }
 
     isCameraInitializing = true;
+    suppressCameraWatchdog(2500);
     stopCamera();
 
     const constraints = {
@@ -1510,7 +1576,8 @@ async function initCamera(isAutoResume = false) {
             }
         }
 
-        const mirrorTargets = [video, miniCanvasElement, reg2MiniCanvasElement, editMiniCanvasElement, edit2MiniCanvasElement];
+        // 解析用<video>は常に正像のまま、表示キャンバスのみ内カメラ時に左右反転
+        const mirrorTargets = [previewCanvasElement, miniCanvasElement, reg2MiniCanvasElement, editMiniCanvasElement, edit2MiniCanvasElement];
         mirrorTargets.forEach(el => {
             if (currentFacingMode === "user") el.classList.add("mirror");
             else el.classList.remove("mirror");
@@ -1518,7 +1585,9 @@ async function initCamera(isAutoResume = false) {
 
         needsCameraRestartOnReturn = false;
         lastVideoTime = -1;
+        softResumeTriedAt = 0;
         lastFrameAdvanceAt = Date.now();
+        syncPreviewCanvasSize();
         hideCameraResumeBtn();
         animFrameId = requestAnimationFrame(tick);
     } catch (err) {
@@ -1550,6 +1619,7 @@ document.addEventListener("visibilitychange", () => {
         }
         stopCamera();
     } else if (document.visibilityState === "visible") {
+        suppressCameraWatchdog(2500);
         scheduleCameraResume(350);
     }
 });
@@ -1567,47 +1637,99 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", (e) => {
     if (!appStarted) return;
     if (e.persisted || needsCameraRestartOnReturn || !video.srcObject) {
+        suppressCameraWatchdog(2500);
         scheduleCameraResume(350);
     }
 });
 
 window.addEventListener("focus", () => {
-    if (!appStarted) return;
+    if (!appStarted || document.visibilityState !== "visible") return;
+    // <select>操作中やガード期間中は再起動（stopCamera）しない
+    if (isMasterSelectOpen || Date.now() < watchdogSuppressUntil) {
+        lastFrameAdvanceAt = Date.now();
+        softResumeTriedAt = 0;
+        if (video.srcObject && video.paused) {
+            video.play().catch(() => {});
+        }
+        return;
+    }
     const stream = video.srcObject;
     const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
-    if (needsCameraRestartOnReturn || !track || track.readyState !== "live" || video.paused) {
+    if (needsCameraRestartOnReturn || !stream || !track || track.readyState !== "live") {
         scheduleCameraResume(350);
+    } else if (video.paused) {
+        // ストリーム生存中は破棄・再起動せず play() のみ試みる
+        lastFrameAdvanceAt = Date.now();
+        softResumeTriedAt = 0;
+        video.play().catch(() => {});
     }
 });
+
+video.addEventListener("loadedmetadata", syncPreviewCanvasSize);
+window.addEventListener("resize", syncPreviewCanvasSize);
+window.addEventListener("orientationchange", () => {
+    setTimeout(syncPreviewCanvasSize, 150);
+    setTimeout(syncPreviewCanvasSize, 400);
+});
+
+if (typeof ResizeObserver === "function") {
+    try {
+        const containerEl = document.querySelector(".video-container");
+        if (containerEl) {
+            const previewResizeObserver = new ResizeObserver(() => syncPreviewCanvasSize());
+            previewResizeObserver.observe(containerEl);
+        }
+    } catch (e) {}
+}
+
+function bindMasterSelectGuards() {
+    const select = document.getElementById("master-select");
+    if (!select) return;
+
+    const beginSelectGuard = () => {
+        isMasterSelectOpen = true;
+        masterSelectOpenedAt = Date.now();
+        suppressCameraWatchdog(2500);
+    };
+
+    const endSelectGuard = () => {
+        isMasterSelectOpen = false;
+        suppressCameraWatchdog(2500);
+        if (video.srcObject && video.paused) {
+            video.play().catch(() => {});
+        }
+    };
+
+    select.addEventListener("pointerdown", beginSelectGuard);
+    select.addEventListener("touchstart", beginSelectGuard, { passive: true });
+    select.addEventListener("focus", beginSelectGuard);
+    select.addEventListener("blur", endSelectGuard);
+    select.addEventListener("cancel", endSelectGuard);
+}
 
 function switchCamera() {
     currentFacingMode = (currentFacingMode === "user") ? "environment" : "user";
     cameraRetryCount = 0;
+    previewCanvas.clearRect(0, 0, previewCanvasElement.width, previewCanvasElement.height);
     initCamera(false);
 }
 
 // ==========================================
-// 等倍中央クロップ抽出（1080p時は1080×1080pxそのまま）
+// 等倍中央クロップ抽出（プレビュー表示と完全一致座標）
 // ==========================================
 function captureCenterCropImageData() {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    if (!vw || !vh) return null;
+    const r = getCenterCropRect();
+    if (!r) return null;
 
-    const baseSize = Math.min(vw, vh);
-    const cropSize = Math.floor(baseSize * CROP_RATIO);
-    const cropX = Math.floor((vw - cropSize) / 2);
-    const cropY = Math.floor((vh - cropSize) / 2);
-
-    const targetSize = Math.min(cropSize, MAX_CROP_SIZE);
+    const targetSize = Math.min(r.cropSize, MAX_CROP_SIZE);
     if (cropCanvasElement.width !== targetSize || cropCanvasElement.height !== targetSize) {
         cropCanvasElement.width = targetSize;
         cropCanvasElement.height = targetSize;
     }
 
-    const dimText = (targetSize === cropSize)
-        ? `${targetSize}×${targetSize}px（等倍 / 元${vw}×${vh}）`
-        : `${targetSize}×${targetSize}px（元${cropSize}pxから縮小 / ${vw}×${vh}）`;
+    const dimText = (targetSize === r.cropSize)
+        ? `${targetSize}×${targetSize}px（等倍 / 元${r.vw}×${r.vh}）`
+        : `${targetSize}×${targetSize}px（元${r.cropSize}pxから縮小 / ${r.vw}×${r.vh}）`;
     if (dimText !== lastCropDimText) {
         lastCropDimText = dimText;
         updateEngineUI();
@@ -1615,20 +1737,16 @@ function captureCenterCropImageData() {
 
     cropCanvas.drawImage(
         video,
-        cropX, cropY, cropSize, cropSize,
+        r.cropX, r.cropY, r.cropSize, r.cropSize,
         0, 0, targetSize, targetSize
     );
     return cropCanvas.getImageData(0, 0, targetSize, targetSize);
 }
 
 function drawMiniPreview(targetCtx) {
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    if (!vw || !vh) return;
-    const baseSize = Math.min(vw, vh);
-    const sx = Math.floor((vw - baseSize) / 2);
-    const sy = Math.floor((vh - baseSize) / 2);
-    targetCtx.drawImage(video, sx, sy, baseSize, baseSize, 0, 0, 400, 400);
+    const r = getCenterCropRect();
+    if (!r) return;
+    targetCtx.drawImage(video, r.cropX, r.cropY, r.cropSize, r.cropSize, 0, 0, 400, 400);
 }
 
 function getScanContextState() {
@@ -1639,16 +1757,19 @@ function getScanContextState() {
     const isLogOpen = (document.getElementById("log-modal").style.display === "flex");
     const isIrepOpen = (document.getElementById("irep-modal").style.display === "flex");
     const isCountOpen = (document.getElementById("count-modal").style.display === "flex");
+    const isMasterConfirmOpen = (document.getElementById("master-confirm-modal").style.display === "flex");
 
     const isMgmtScanning = isMgmtOpen && !isEditOpen && !isAdminOpen && !isAdminAuthOpen && (regStep < 2 || regScan2Active);
     const isEditScanning = isEditOpen && editScanMode !== "";
-    const isMainScanning = !isMgmtOpen && !isAdminOpen && !isAdminAuthOpen && !isEditOpen && !isLogOpen && !isIrepOpen && !isCountOpen &&
+    const isMainScanning = !isMgmtOpen && !isAdminOpen && !isAdminAuthOpen && !isEditOpen && !isLogOpen && !isIrepOpen && !isCountOpen && !isMasterConfirmOpen &&
         !isProcessing && !isLocked && !isInterval && Boolean(activeMaster);
+    const isFullCoverModalOpen = isMgmtOpen || isAdminOpen || isLogOpen;
 
     return {
         isMgmtScanning,
         isEditScanning,
         isMainScanning,
+        isFullCoverModalOpen,
         shouldScan: (isEditScanning && !editScanCooldown) || (isMgmtScanning && !regCooldown && !regScan2Cooldown) || isMainScanning
     };
 }
@@ -1772,7 +1893,9 @@ function handleDecodedQRList(rawList) {
         document.getElementById("status-display").style.fontSize = "clamp(2.4rem, 6vh, 4rem)";
         document.getElementById("status-display").innerText = "クォーターを選択！";
 
-        setTimeout(() => {
+        if (okFlashTimerId) clearTimeout(okFlashTimerId);
+        okFlashTimerId = setTimeout(() => {
+            okFlashTimerId = null;
             isProcessing = false;
             if (!isLocked && !isInterval) {
                 syncIdleStatusDisplay();
@@ -1814,34 +1937,57 @@ function tick() {
     try {
         const now = Date.now();
 
-        // カメラ映像停止（iPad PWA復帰後のフリーズ等）を検知して自動再起動
+        // iOS Safariが<select>のblurイベントを落とした場合の安全解除
+        if (isMasterSelectOpen && (now - masterSelectOpenedAt > 30000) && document.activeElement !== document.getElementById("master-select")) {
+            isMasterSelectOpen = false;
+        }
+
+        const isWatchdogSuppressed = isMasterSelectOpen || (now < watchdogSuppressUntil) || isCameraInitializing;
+
+        // カメラ映像停止（iPad PWA復帰後のフリーズ等）を検知してソフト復帰→失敗時のみ再起動
         const vt = video.currentTime;
         if (vt !== lastVideoTime) {
             lastVideoTime = vt;
             lastFrameAdvanceAt = now;
+            softResumeTriedAt = 0;
             if (vt > 0) cameraRetryCount = 0;
+        } else if (isWatchdogSuppressed) {
+            lastFrameAdvanceAt = now;
+            softResumeTriedAt = 0;
         } else if (
             appStarted &&
             document.visibilityState === "visible" &&
-            !isCameraInitializing &&
             lastFrameAdvanceAt > 0 &&
             (now - lastFrameAdvanceAt > 3500)
         ) {
-            if (cameraRetryCount < 3) {
-                cameraRetryCount++;
-                lastFrameAdvanceAt = now;
-                console.log("カメラ映像停止を検知したため再起動します");
-                scheduleCameraResume(200);
-            } else {
-                lastFrameAdvanceAt = now;
-                showCameraResumeBtn();
+            if (!softResumeTriedAt) {
+                softResumeTriedAt = now;
+                if (video.srcObject) {
+                    video.play().catch(() => {});
+                }
+            } else if (now - softResumeTriedAt > 2500) {
+                softResumeTriedAt = 0;
+                if (cameraRetryCount < 3) {
+                    cameraRetryCount++;
+                    lastFrameAdvanceAt = now;
+                    console.log("カメラ映像停止を検知したため再起動します");
+                    scheduleCameraResume(200);
+                } else {
+                    lastFrameAdvanceAt = now;
+                    showCameraResumeBtn();
+                }
             }
         }
 
         if (video.readyState === video.HAVE_ENOUGH_DATA) {
             const ctx = getScanContextState();
 
-            // 登録・編集モーダル表示中のみ固定400pxプレビューを描画（通常時は描画負荷ゼロ）
+            // 全画面モーダルで隠れていないときは常にプレビューキャンバスを描画（マスター変更確認中も停止させない）
+            if (!ctx.isFullCoverModalOpen) {
+                drawCameraPreview();
+            }
+
+            // 登録・編集モーダル表示中のみ固定400pxプレビューを描画
             if (ctx.isMgmtScanning) {
                 drawMiniPreview(regScan2Active ? reg2MiniCanvas : miniCanvas);
             }
@@ -1851,7 +1997,6 @@ function tick() {
 
             if (ctx.shouldScan) {
                 if (qrWorker) {
-                    // 万一Worker応答が途絶えた場合の安全復帰
                     if (workerBusy && (now - lastSentToWorkerAt > WORKER_TIMEOUT_MS)) {
                         workerBusy = false;
                     }
@@ -1868,7 +2013,6 @@ function tick() {
                         }
                     }
                 } else if (mainJsQRReady && (now - lastMainJsQRAt >= 180)) {
-                    // Web Worker自体が使えない場合の最終予備（メインスレッドjsQR）
                     lastMainJsQRAt = now;
                     const t0 = performance.now();
                     const img = captureCenterCropImageData();
@@ -1953,7 +2097,7 @@ function closeAllAdminModals() {
 }
 
 // ==========================================
-// マスター変更（愛知仕様：プルダウン選択 → 確認ダイアログで即時切替）
+// マスター変更（カスタム確認モーダル方式でカメラ停止を完全防止）
 // ==========================================
 
 function populateMasterSelect() {
@@ -1984,25 +2128,60 @@ function alertNoMasters() {
 
 function onSelectMaster() {
     const select = document.getElementById("master-select");
-    const idx = select.value;
-    if (idx === "") return;
+    const idxStr = select.value;
+    isMasterSelectOpen = false;
+    suppressCameraWatchdog(2500);
 
-    const selected = masters[parseInt(idx, 10)];
+    if (idxStr === "") return;
+    const idx = parseInt(idxStr, 10);
+    const selected = masters[idx];
     select.value = "";
+    try { select.blur(); } catch (e) {}
 
     if (isLocked || !selected) return;
 
+    pendingMasterIndex = idx;
+    bumpScanGeneration();
+
+    document.getElementById("master-confirm-name").innerText = selected.name;
+    const warnEl = document.getElementById("master-confirm-warn");
+    const msgEl = document.getElementById("master-confirm-msg");
     const unreflected = getUnreflectedSummary();
-    let confirmMsg = `照合対象を「${selected.name}」に変更しますか？\n（すべてのクォーターカウントもリセットされます）`;
+
     if (activeMaster && unreflected.length > 0) {
-        confirmMsg =
-            `i-Reporterへ未反映の良品ケース数があります：\n` +
-            unreflected.join("\n") +
-            `\n\n照合対象を「${selected.name}」に変更するとこれらの数はリセットされます。変更しますか？`;
+        warnEl.style.display = "block";
+        warnEl.innerHTML = `⚠️ i-Reporterへ未反映の良品ケース数があります：<br>${unreflected.map(t => escapeHtml(t)).join("<br>")}`;
+        msgEl.innerText = `照合対象を「${selected.name}」に変更すると、これらの数はリセットされます。変更しますか？`;
+    } else {
+        warnEl.style.display = "none";
+        msgEl.innerText = `照合対象を「${selected.name}」に変更しますか？（すべてのクォーターカウントもリセットされます）`;
     }
 
-    if (!confirm(confirmMsg)) return;
+    document.getElementById("master-confirm-modal").style.display = "flex";
+    if (video.srcObject && video.paused) {
+        video.play().catch(() => {});
+    }
+}
 
+function cancelMasterChange() {
+    pendingMasterIndex = -1;
+    document.getElementById("master-confirm-modal").style.display = "none";
+    bumpScanGeneration();
+    suppressCameraWatchdog(1500);
+    if (video.srcObject && video.paused) {
+        video.play().catch(() => {});
+    }
+}
+
+function confirmMasterChange() {
+    const selected = (pendingMasterIndex >= 0) ? masters[pendingMasterIndex] : null;
+    pendingMasterIndex = -1;
+    document.getElementById("master-confirm-modal").style.display = "none";
+
+    if (isLocked || !selected) return;
+
+    clearScanTimers();
+    suppressCameraWatchdog(2000);
     isProcessing = true;
     bumpScanGeneration();
     playBeep("ok");
@@ -2018,7 +2197,12 @@ function onSelectMaster() {
 
     updateMasterControlUI();
 
-    setTimeout(() => {
+    if (video.srcObject && video.paused) {
+        video.play().catch(() => {});
+    }
+
+    okFlashTimerId = setTimeout(() => {
+        okFlashTimerId = null;
         isProcessing = false;
         if (!isLocked && !isInterval) {
             syncIdleStatusDisplay();
@@ -2600,7 +2784,6 @@ function refreshEditModalUI(syncInputs) {
         rangeArea.style.display = "none";
     }
 
-    // QR②カード更新
     const card2 = document.getElementById("edit-qr2-card");
     const meta2 = document.getElementById("edit-qr2-meta");
     const modeRow2 = document.getElementById("edit-qr2-mode-row");
@@ -2813,6 +2996,8 @@ function saveEditedMaster() {
 // ==========================================
 
 function updateStatus(ok) {
+    clearScanTimers();
+
     if (ok) {
         if (!currentSlot) {
             isProcessing = false;
@@ -2826,14 +3011,16 @@ function updateStatus(ok) {
         document.getElementById("status-display").style.fontSize = "";
         document.getElementById("status-display").innerText = "OK";
 
-        setTimeout(() => {
+        okFlashTimerId = setTimeout(() => {
+            okFlashTimerId = null;
             isInterval = true;
             isProcessing = false;
             document.body.className = "wait";
             document.getElementById("status-display").style.fontSize = "";
             document.getElementById("status-display").innerText = "WAIT";
 
-            setTimeout(() => {
+            intervalTimerId = setTimeout(() => {
+                intervalTimerId = null;
                 isInterval = false;
                 if (!isLocked) {
                     syncIdleStatusDisplay();
@@ -3192,8 +3379,10 @@ function unlock() {
     const currentPassword = getDevicePassword();
 
     if (input === currentPassword) {
+        clearScanTimers();
         isLocked = false;
         isProcessing = false;
+        isInterval = false;
         bumpScanGeneration();
         updateMasterControlUI();
         document.getElementById("lock-overlay").style.display = "none";
@@ -3296,6 +3485,7 @@ function toggleModal(id) {
     const m = document.getElementById(id);
     const willOpen = (m.style.display !== "flex");
     bumpScanGeneration();
+    suppressCameraWatchdog(1500);
     m.style.display = willOpen ? "flex" : "none";
     if (id === "mgmt-modal" && !willOpen) {
         cancelReg2Scan();
@@ -3357,6 +3547,7 @@ function confirmFinish() {
         ? `i-Reporterへ未反映の良品ケース数があります：\n${unreflected.join("\n")}\n\nこのまま生産を終了しますか？（すべてのクォーターカウントがリセットされます）`
         : "生産を終了しますか？\n（すべてのクォーターカウントもリセットされます）";
     if (confirm(msg)) {
+        clearScanTimers();
         activeMaster = null;
         isInterval = false;
         isProcessing = false;
@@ -3582,6 +3773,7 @@ function sendNotification(messageText) {
 }
 
 // ページ読み込み時の初期化
+bindMasterSelectGuards();
 initRangeEditors();
 loadSlotState();
 renderEditList();
@@ -3590,6 +3782,7 @@ updateMasterControlUI();
 updateCountDisplay();
 syncIdleStatusDisplay();
 updateAdminModalDisplay();
+syncPreviewCanvasSize();
 initQRWorker();
 </script>
 
